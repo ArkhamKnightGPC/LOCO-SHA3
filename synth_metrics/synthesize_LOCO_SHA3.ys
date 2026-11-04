@@ -1,0 +1,16 @@
+read_verilog ./LOCO_SHA3.v
+
+synth -top LOCO_SHA3
+
+# Map sequential cells (Flip-Flops)
+dfflibmap -liberty ./sky130_fd_sc_hd__tt_025C_1v80.lib
+
+# Map combinational logic using ABC
+abc -liberty ./sky130_fd_sc_hd__tt_025C_1v80.lib
+clean
+
+# Report area and dump to the metrics folder
+tee -o ./metrics/area_report.txt stat -liberty ./sky130_fd_sc_hd__tt_025C_1v80.lib
+
+# Write out the final synthesized netlist
+write_verilog ./synth_outputs/LOCO_SHA3.v

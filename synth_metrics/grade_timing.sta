@@ -1,0 +1,35 @@
+# Setup units to match .lib
+set_cmd_units -time ns -capacitance pF -current mA -voltage V -resistance kOhm -distance um
+
+# Read the sky130 liberty file
+read_liberty ./sky130_fd_sc_hd__tt_025C_1v80.lib
+
+# Read the SYNTHESIZED gate-level netlist
+read_verilog ./synth_outputs/LOCO_SHA3.v
+
+# Link top module
+link_design LOCO_SHA3
+
+# Define timing constraints for a 20ns (50MHz) clock
+create_clock -name core_clock -period 20.0 [get_ports clk]
+set_input_delay 0.0 -clock core_clock [all_inputs]
+set_output_delay 0.0 -clock core_clock [all_outputs]
+
+# -------------------------------------------------------------
+# Reporting Sections
+# -------------------------------------------------------------
+
+# 1. Check for setup/hold violations on the longest path (Max Delay)
+report_checks -path_delay max -format full -digits 4 > ./metrics/sta_setup_report.txt
+
+# 2. Check for hold violations on the shortest path (Min Delay)
+report_checks -path_delay min -format full -digits 4 > ./metrics/sta_hold_report.txt
+
+# 3. Check for any unconstrained ports or missing paths
+report_checks -unconstrained > ./metrics/sta_unconstrained_report.txt
+
+# 4. Power Estimation
+set_power_activity -global -activity 0.1
+report_power -digits 4 > ./metrics/sta_power_report.txt
+
+exit

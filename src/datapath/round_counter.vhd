@@ -1,0 +1,38 @@
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.std_logic_arith.all;
+use ieee.std_logic_unsigned."+";
+use ieee.std_logic_unsigned."<";
+
+entity round_counter is
+    port(
+        clk: in std_logic;
+        rst_n: in std_logic;
+        clear: in std_logic;
+        en: in std_logic;
+        round_number: out unsigned(4 downto 0); -- 24 rounds => count from 0 to 23
+        done: out std_logic
+    );
+end entity round_counter;
+
+architecture rtl of round_counter is
+    constant count_limit: unsigned(4 downto 0) := "11000";
+    signal current_q, next_q: unsigned(4 downto 0);
+begin
+    update_q: process(clk, rst_n)
+    begin
+        if rst_n = '0' then
+            current_q <= "00000";
+        elsif rising_edge(clk) then
+            if clear = '1' then
+                current_q <= "00000";
+            elsif en = '1' then
+                current_q <= next_q;
+            end if;
+        end if;
+    end process;
+
+    next_q <= current_q + 1 when current_q < 24 else count_limit;
+    done <= '1' when current_q = count_limit else '0';
+    round_number <= current_q;
+end architecture;
