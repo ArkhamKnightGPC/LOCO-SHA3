@@ -78,7 +78,7 @@ stage1: entity work.input_processing_stage
         padded_message_block => padded_message_block
     );
 
-buffer12: entity work.decoupling_buffer
+buffer12: entity work.decoupling_buffer_input
     generic map(
         data_width => SHAKE128_bitrate,
         num_waiting_FFs => 1
@@ -150,7 +150,7 @@ end process;
 already_used_parallel_in <= '1' when last_used_parallel_in = buffer23_out else '0';
 buffer23_right_stage_wants_new_data <= (not flush_in_progress) and ( (not buffer23_out_valid) or already_used_parallel_in );
 
-buffer23: entity work.decoupling_buffer
+buffer23: entity work.decoupling_buffer_output
     generic map(
         data_width => SHAKE128_bitrate,
         num_waiting_FFs => 20
@@ -159,6 +159,8 @@ buffer23: entity work.decoupling_buffer
         clk => clk,
         rst_n => rst_n,
         clear => clear,
+        sha3_mode => sha3_mode,
+        output_length => output_length,
         din_valid => permuted_state_valid, -- IMPORTANT: we serialize state to output before permutation during SQUEEZE
         left_stage_wants_to_load => trigger_flush, -- so we trigger flush one cycle before triggering the new permutation
         left_stage_new_data => permuted_state(SHAKE128_bitrate-1 downto 0),

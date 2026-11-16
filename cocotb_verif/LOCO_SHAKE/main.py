@@ -53,9 +53,9 @@ async def randomized_tests(dut):
 
     for test_idx in range(NUM_TEST_CASES):
         sha3_mode = random.choice([0, 1])
-        # intervals correspond to best and worst case in CROSS CSPRNGs in NIST security levels 1,3 and 5
+        # intervals cover best and worst cases in CROSS CSPRNGs in NIST security levels 1,3 and 5
         inputByteLen = random.choice(range(32, 64))
-        outputByteLen = random.choice(range(1000, 8500))
+        outputByteLen = random.choice(range(1000, 10000))
 
         dut.sha3_mode.value = sha3_mode
         dut.output_length.value = 8*outputByteLen ## 8-bit words

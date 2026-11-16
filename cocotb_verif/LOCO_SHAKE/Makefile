@@ -37,7 +37,8 @@ VHDL_SOURCES += \
     $(SRC)/datapath_SHAKE/SIPO.vhd \
     $(SRC)/datapath_SHAKE/input_buffer.vhd \
     $(SRC)/datapath_SHAKE/output_buffer.vhd \
-    $(SRC)/datapath/decoupling_buffer.vhd \
+    $(SRC)/datapath/decoupling_buffer_input.vhd \
+    $(SRC)/datapath_SHAKE/decoupling_buffer_output_SHAKE.vhd \
     $(SRC)/datapath_SHAKE/PADDING.vhd \
     $(SRC)/datapath_SHAKE/input_processing_stage.vhd \
     $(SRC)/keccak_core/simplified_keccak_round_constants_gen.vhd \

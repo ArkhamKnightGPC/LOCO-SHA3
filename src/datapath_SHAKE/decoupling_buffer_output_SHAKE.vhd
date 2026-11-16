@@ -4,8 +4,9 @@ use work.sha3_globals.all;
 
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.std_logic_arith.all;
 
-entity decoupling_buffer is
+entity decoupling_buffer_output_SHAKE is
     generic(
         data_width: natural := 32;
         num_waiting_FFs: natural := 2 -- chain of FFs where stage to the left of the decoupling buffer can queue data
@@ -15,6 +16,8 @@ entity decoupling_buffer is
         clk: in std_logic;
         rst_n: in std_logic;
         clear: in std_logic;
+        sha3_mode: in std_logic;
+        output_length: in integer;
         din_valid: in std_logic;
         left_stage_wants_to_load: in std_logic; -- stage to the left of the decoupling buffer signals it has new data element ready
         left_stage_new_data: in std_logic_vector(data_width-1 downto 0);
@@ -26,9 +29,9 @@ entity decoupling_buffer is
         right_stage_data_valid: out std_logic;
         right_stage_data: out std_logic_vector(data_width-1 downto 0)
     );
-end entity decoupling_buffer;
+end entity decoupling_buffer_output_SHAKE;
 
-architecture rtl of decoupling_buffer is
+architecture rtl of decoupling_buffer_output_SHAKE is
 
 constant num_FFs: natural := num_waiting_FFs + 1;
 constant zero_data: std_logic_vector(data_width-1 downto 0) := (others=>'0');
@@ -40,13 +43,14 @@ signal FF_en, should_be_shifted: std_logic_vector(num_FFs-1 downto 0);
 signal valid_d, valid_q: std_logic_vector(num_FFs-1 downto 0);
 
 signal total_in, total_out  : integer := 0;
-signal right_stage_data_valid_reg: std_logic;
+signal left_stage_should_load, right_stage_data_valid_reg: std_logic;
+signal left_stage_bits_counter: integer := 0;
 
 begin
 
 --overwrite leftmose register everytime left stage wants to load
 FF_d(0) <= left_stage_new_data;
-valid_d(0) <= left_stage_wants_to_load;
+valid_d(0) <= left_stage_wants_to_load and left_stage_should_load;
 
 l0: for i in 0 to num_FFs-1 generate
     FF_i: entity work.decoupling_buffer_reg
@@ -100,11 +104,13 @@ begin
         total_in <= 0;
         total_out <= 0;
         right_stage_data_valid_reg <= '0';
+        left_stage_bits_counter <= 0;
     elsif rising_edge(clk) then
         if clear = '1' then
             total_in <= 0;
             total_out <= 0;
             right_stage_data_valid_reg <= '0';
+            left_stage_bits_counter <= 0;
         else
             if (right_stage_wants_new_data='1' and right_stage_data_valid_reg='0') then
                 right_stage_data_valid_reg <= FF_en(num_FFs-1) and valid_d(num_FFs-1);
@@ -112,9 +118,11 @@ begin
                 right_stage_data_valid_reg <= '0';
             end if;
 
-            if left_stage_wants_to_load = '1' then
+            if left_stage_wants_to_load = '1' and left_stage_should_load = '1' then
                 total_in <= total_in + 1;
+                left_stage_bits_counter <= left_stage_bits_counter + SHAKE128_bitrate when sha3_mode='0' else left_stage_bits_counter + SHAKE256_bitrate;
             end if;
+
             if right_stage_wants_new_data = '1' and valid_d(num_FFs-1) = '1' and FF_en(num_FFs-1)='1' then
                 total_out <= total_out + 1;
             end if;
@@ -124,6 +132,7 @@ end process;
 
 right_stage_data <= FF_q(num_FFs-1);
 right_stage_data_valid <= right_stage_data_valid_reg;
+left_stage_should_load <= '1' when left_stage_bits_counter < output_length else '0';
 
 all_data_consumed <= '1' when (din_valid = '0' and left_stage_wants_to_load = '0' and total_in = total_out) else '0';
 total_in_decoupling_buffer <= total_in;

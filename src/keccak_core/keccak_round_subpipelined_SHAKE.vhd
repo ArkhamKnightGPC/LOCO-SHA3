@@ -5,7 +5,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.std_logic_arith.all;
 
--- 8-bit HADES has very low throughput for I/O stages => slowing down the Keccak stage reduces pressure on 2nd decoupling buffer!!
+-- low throughput in I/O stages => slowing down the Keccak stage reduces pressure on 2nd decoupling buffer!!
 entity keccak_round_subpipelined_SHAKE is
 
 port (
