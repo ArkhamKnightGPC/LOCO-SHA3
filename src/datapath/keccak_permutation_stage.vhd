@@ -10,6 +10,7 @@ entity keccak_permutation_stage is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         sha3_mode: in std_logic_vector(2 downto 0); -- 000 SHA3-224, 001 SHA3-256, 010 SHA3-384, 011 SHA3-512, 100 SHAKE128, 101 SHAKE256
         init_keccak_state: in std_logic; -- set zero_state before first absorb
@@ -80,6 +81,7 @@ g3: entity work.reg
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         en => en_keccak_state_reg,
         d => d_keccak_state,
@@ -90,6 +92,7 @@ round_counter: entity work.round_counter_subpipelined
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear or (not trigger_permutation),
         sha3_mode => sha3_mode,
         en => trigger_permutation,
@@ -101,6 +104,7 @@ g4: entity work.KeccakF1600_round_subpipelined
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         sha3_mode => sha3_mode,
         round_number => round_number,
         state_to_permute => state_to_permute,
@@ -113,13 +117,15 @@ begin
     if rst_n = '0' then
         busy_internal <= '0';
     elsif rising_edge(clk) then
-        if clear = '1' then
-            busy_internal <= '0';
-        else
-            if busy_internal = '1' then
-                busy_internal <= not done_counter;
+        if clock_en = '1' then
+            if clear = '1' then
+                busy_internal <= '0';
             else
-                busy_internal <= trigger_permutation and (not done_counter);
+                if busy_internal = '1' then
+                    busy_internal <= not done_counter;
+                else
+                    busy_internal <= trigger_permutation and (not done_counter);
+                end if;
             end if;
         end if;
     end if;
@@ -136,15 +142,17 @@ begin
         total_in <= 0;
         total_out <= 0;
     elsif rising_edge(clk) then
-        if clear = '1' then
-            total_in <= 0;
-            total_out <= 0;
-        else
-            if trigger_permutation = '1' and busy_internal='0' and absorb_or_squeeze='0' then
-                total_in <= total_in + 1;
-            end if;
-            if done_counter = '1' and busy_internal='1' then
-                total_out <= total_out + 1;
+        if clock_en = '1' then
+            if clear = '1' then
+                total_in <= 0;
+                total_out <= 0;
+            else
+                if trigger_permutation = '1' and busy_internal='0' and absorb_or_squeeze='0' then
+                    total_in <= total_in + 1;
+                end if;
+                if done_counter = '1' and busy_internal='1' then
+                    total_out <= total_out + 1;
+                end if;
             end if;
         end if;
     end if;

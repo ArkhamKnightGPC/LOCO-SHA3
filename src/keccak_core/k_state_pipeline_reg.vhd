@@ -8,6 +8,7 @@ entity k_state_pipeline_reg is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         d: in k_state;
         q: out k_state
     );
@@ -21,7 +22,9 @@ begin
     if rst_n = '0' then
         q <= (others => (others => (others => '0')));
     elsif rising_edge(clk) then
-        q <= d;
+        if clock_en = '1' then
+            q <= d;
+        end if;
     end if;
 end process;
 

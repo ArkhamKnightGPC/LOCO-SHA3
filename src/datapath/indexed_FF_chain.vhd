@@ -12,6 +12,7 @@ entity indexed_FF_chain is
     port(
         clk : in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear_all: in std_logic;
         clear_between_blocks: in std_logic;
         FF_select: in integer;
@@ -38,6 +39,7 @@ GEN_FFs: for i in 0 to num_FFs-1 generate
         port map(
             clk => clk,
             rst_n => rst_n,
+            clock_en => clock_en,
             clear => clear(i),
             en => FF_en(i),
             d => din,

@@ -10,6 +10,7 @@ entity LOCO_SHA3 is
     port(
         clk: in  std_logic;
         rst_n: in  std_logic;
+        clock_en: in std_logic; -- allow receiver of output stream to freeze LOCO-SHA3 register to prevent dropping output blocks
         clear: in std_logic;
         sha3_mode: in std_logic_vector(2 downto 0); -- 000 SHA3-224, 001 SHA3-256, 010 SHA3-384, 011 SHA3-512, 100 SHAKE128, 101 SHAKE256
         output_length: in integer;
@@ -37,6 +38,7 @@ g0: entity work.datapath
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         sha3_mode => sha3_mode,
         output_length => output_length,
@@ -66,6 +68,7 @@ g1: entity work.control_unit
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         din_valid => din_valid,
         last_block => last_block,

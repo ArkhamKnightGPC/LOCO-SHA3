@@ -10,6 +10,7 @@ entity control_unit is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
 
         -- inputs from wrapper/datapath
         clear: in std_logic;
@@ -67,7 +68,9 @@ begin
     if rst_n = '0' then
         state <= IDLE;
     elsif rising_edge(clk) then
-        state <= next_state;
+        if clock_en = '1' then
+            state <= next_state;
+        end if;
     end if;
 end process;
 

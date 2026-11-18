@@ -19,6 +19,7 @@ entity keccak_round_subpipelined is
 port (
 	clk: in std_logic;
 	rst_n: in std_logic;
+	clock_en: in std_logic;
 	sha3_mode: in std_logic_vector(2 downto 0);
     round_in: in  k_state;
     round_constant_signal: in std_logic_vector(63 downto 0);
@@ -88,6 +89,7 @@ theta_rho_reg: entity work.k_state_pipeline_reg
 port map(
 	clk => clk,
 	rst_n => rst_n,
+	clock_en => clock_en,
 	d => theta_out,
 	q => rho_in
 );
@@ -177,6 +179,7 @@ rho_pi_reg: entity work.k_state_pipeline_reg
 port map(
 	clk => clk,
 	rst_n => rst_n,
+	clock_en => clock_en,
 	d => rho_out,
 	q => pi_in
 );
@@ -198,6 +201,7 @@ pi_chi_reg: entity work.k_state_pipeline_reg
 port map(
 	clk => clk,
 	rst_n => rst_n,
+	clock_en => clock_en,
 	d => pi_out,
 	q => chi_in_almost_all
 );
@@ -231,6 +235,7 @@ chi_iota_reg: entity work.k_state_pipeline_reg
 port map(
 	clk => clk,
 	rst_n => rst_n,
+	clock_en => clock_en,
 	d => chi_out,
 	q => iota_in_almost_all
 );

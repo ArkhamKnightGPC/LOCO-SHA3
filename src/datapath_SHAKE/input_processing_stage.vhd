@@ -12,6 +12,7 @@ entity input_processing_stage is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         sha3_mode: in std_logic;
         din: in std_logic_vector(word_size-1 downto 0);
@@ -38,6 +39,7 @@ g0: entity work.input_buffer
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         sha3_mode => sha3_mode,
         din => din,
@@ -53,10 +55,12 @@ begin
     if rst_n = '0' then
         last_block_flag_q <= '0';
     elsif rising_edge(clk) then
-        if clear = '1' then
-            last_block_flag_q <= '0';
-        else
-            last_block_flag_q <= last_block_flag_d;
+        if clock_en = '1' then
+            if clear = '1' then
+                last_block_flag_q <= '0';
+            else
+                last_block_flag_q <= last_block_flag_d;
+            end if;
         end if;
     end if;
 end process;

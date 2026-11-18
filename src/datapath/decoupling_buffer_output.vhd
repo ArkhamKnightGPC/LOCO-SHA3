@@ -15,6 +15,7 @@ entity decoupling_buffer_output is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         sha3_mode: in std_logic_vector(2 downto 0);
         output_length: in integer;
@@ -58,6 +59,7 @@ l0: for i in 0 to num_FFs-1 generate
         port map(
             clk => clk,
             rst_n => rst_n,
+            clock_en => clock_en,
             clear => clear,
             en => FF_en(i),
             valid_d => valid_d(i),
@@ -106,31 +108,33 @@ begin
         right_stage_data_valid_reg <= '0';
         left_stage_bits_counter <= 0;
     elsif rising_edge(clk) then
-        if clear = '1' then
-            total_in <= 0;
-            total_out <= 0;
-            right_stage_data_valid_reg <= '0';
-            left_stage_bits_counter <= 0;
-        else
-            if (right_stage_wants_new_data='1' and right_stage_data_valid_reg='0') then
-                right_stage_data_valid_reg <= FF_en(num_FFs-1) and valid_d(num_FFs-1);
-            else
+        if clock_en = '1' then
+            if clear = '1' then
+                total_in <= 0;
+                total_out <= 0;
                 right_stage_data_valid_reg <= '0';
-            end if;
+                left_stage_bits_counter <= 0;
+            else
+                if (right_stage_wants_new_data='1' and right_stage_data_valid_reg='0') then
+                    right_stage_data_valid_reg <= FF_en(num_FFs-1) and valid_d(num_FFs-1);
+                else
+                    right_stage_data_valid_reg <= '0';
+                end if;
 
-            if left_stage_wants_to_load = '1' and left_stage_should_load = '1' then
-                total_in <= total_in + 1;
-                left_stage_bits_counter <=
-                    left_stage_bits_counter + SHA3_224_bitrate when sha3_mode="000" else
-                    left_stage_bits_counter + SHA3_256_bitrate when sha3_mode="001" else
-                    left_stage_bits_counter + SHA3_384_bitrate when sha3_mode="010" else
-                    left_stage_bits_counter + SHA3_512_bitrate when sha3_mode="011" else
-                    left_stage_bits_counter + SHAKE128_bitrate when sha3_mode="100" else
-                    left_stage_bits_counter + SHAKE256_bitrate; -- when sha3_mode="101"
-            end if;
+                if left_stage_wants_to_load = '1' and left_stage_should_load = '1' then
+                    total_in <= total_in + 1;
+                    left_stage_bits_counter <=
+                        left_stage_bits_counter + SHA3_224_bitrate when sha3_mode="000" else
+                        left_stage_bits_counter + SHA3_256_bitrate when sha3_mode="001" else
+                        left_stage_bits_counter + SHA3_384_bitrate when sha3_mode="010" else
+                        left_stage_bits_counter + SHA3_512_bitrate when sha3_mode="011" else
+                        left_stage_bits_counter + SHAKE128_bitrate when sha3_mode="100" else
+                        left_stage_bits_counter + SHAKE256_bitrate; -- when sha3_mode="101"
+                end if;
 
-            if right_stage_wants_new_data = '1' and valid_d(num_FFs-1) = '1' and FF_en(num_FFs-1)='1' then
-                total_out <= total_out + 1;
+                if right_stage_wants_new_data = '1' and valid_d(num_FFs-1) = '1' and FF_en(num_FFs-1)='1' then
+                    total_out <= total_out + 1;
+                end if;
             end if;
         end if;
     end if;

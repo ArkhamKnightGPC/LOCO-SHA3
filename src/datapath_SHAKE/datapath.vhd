@@ -10,6 +10,7 @@ entity datapath is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic; -- clear input/output blocks for new SHA-3 computation
         sha3_mode: in std_logic; -- 0 SHAKE128, 1 SHAKE256
         output_length: in integer;
@@ -68,6 +69,7 @@ stage1: entity work.input_processing_stage
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         sha3_mode => sha3_mode,
         din => din,
@@ -86,6 +88,7 @@ buffer12: entity work.decoupling_buffer_input
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         din_valid => din_valid,
         left_stage_wants_to_load => valid_message_block,
@@ -102,6 +105,7 @@ stage2: entity work.keccak_permutation_stage
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         sha3_mode => sha3_mode,
         init_keccak_state => init_keccak_state,
@@ -122,6 +126,7 @@ done_output_buffer <= done_output_buffer_internal;
 detect_flush_just_over: entity work.rising_edge_detector
 port map(
     clk => clk,
+    clock_en => clock_en,
     rst_n => rst_n,
     sig => not flush_in_progress,
     edge => flush_just_over
@@ -133,6 +138,7 @@ port map(
 flush_trigger_gen: entity work.rising_edge_detector
     port map(
         clk => clk,
+        clock_en => clock_en,
         rst_n => rst_n,
         sig => buffer23_out_valid,
         edge => buffer23_out_valid_edge
@@ -142,8 +148,10 @@ begin
     if rst_n = '0' then
         last_used_parallel_in <= (others => '0');
     elsif rising_edge(clk) then
-        if buffer23_out_valid_edge = '1' then
-            last_used_parallel_in <= buffer23_out;
+        if clock_en = '1' then
+            if buffer23_out_valid_edge = '1' then
+                last_used_parallel_in <= buffer23_out;
+            end if;
         end if;
     end if;
 end process;
@@ -153,11 +161,12 @@ buffer23_right_stage_wants_new_data <= (not flush_in_progress) and ( (not buffer
 buffer23: entity work.decoupling_buffer_output_SHAKE
     generic map(
         data_width => SHAKE128_bitrate,
-        num_waiting_FFs => 20
+        num_waiting_FFs => 40
     )
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         sha3_mode => sha3_mode,
         output_length => output_length,
@@ -179,6 +188,7 @@ stage3: entity work.output_buffer
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         clear => clear,
         sha3_mode => sha3_mode,
         output_length => output_length,

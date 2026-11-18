@@ -8,6 +8,7 @@ entity round_counter is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         en: in std_logic;
         round_number: out unsigned(4 downto 0); -- 24 rounds => count from 0 to 23
@@ -24,10 +25,12 @@ begin
         if rst_n = '0' then
             current_q <= "00000";
         elsif rising_edge(clk) then
-            if clear = '1' then
-                current_q <= "00000";
-            elsif en = '1' then
-                current_q <= next_q;
+            if clock_en = '1' then
+                if clear = '1' then
+                    current_q <= "00000";
+                elsif en = '1' then
+                    current_q <= next_q;
+                end if;
             end if;
         end if;
     end process;

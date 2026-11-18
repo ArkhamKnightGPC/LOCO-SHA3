@@ -8,6 +8,7 @@ entity decoupling_buffer_reg is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         en: in std_logic;
         valid_d: in std_logic;
@@ -25,12 +26,14 @@ begin
             q <= (others => '0'); --async reset
             valid_q <= '0';
         elsif rising_edge(clk) then
-            if clear='1' then
-                q <= (others => '0');
-                valid_q <= '0';
-            elsif en='1' then
-                q <= d;
-                valid_q <= valid_d;
+            if clock_en = '1' then
+                if clear='1' then
+                    q <= (others => '0');
+                    valid_q <= '0';
+                elsif en='1' then
+                    q <= d;
+                    valid_q <= valid_d;
+                end if;
             end if;
         end if;
     end process;

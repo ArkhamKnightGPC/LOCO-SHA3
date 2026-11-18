@@ -8,6 +8,7 @@ entity round_counter_subpipelined is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         sha3_mode: in std_logic_vector(2 downto 0); -- 000 SHA3-224, 001 SHA3-256, 010 SHA3-384, 011 SHA3-512, 100 SHAKE128, 101 SHAKE256
         en: in std_logic;
@@ -28,19 +29,21 @@ begin
         if rst_n = '0' then
             current_q <= "00000";
         elsif rising_edge(clk) then
-            if clear = '1' then
-                current_q <= "00000";
-                pipeline_stage_counter <= "000";
-            elsif en = '1' then
-                -- unsigned type qualification is required by std_logic_arith
-                if pipeline_stage_counter = unsigned'("100") and sha3_mode(1)='0' then
-                    current_q <= next_q;
-                    pipeline_stage_counter <= unsigned'("000");
-                elsif pipeline_stage_counter = unsigned'("010") and sha3_mode(1)='1' then
-                    current_q <= next_q;
-                    pipeline_stage_counter <= unsigned'("000");
-                else
-                    pipeline_stage_counter <= pipeline_stage_counter + 1;
+            if clock_en = '1' then
+                if clear = '1' then
+                    current_q <= "00000";
+                    pipeline_stage_counter <= "000";
+                elsif en = '1' then
+                    -- unsigned type qualification is required by std_logic_arith
+                    if pipeline_stage_counter = unsigned'("100") and sha3_mode(1)='0' then
+                        current_q <= next_q;
+                        pipeline_stage_counter <= unsigned'("000");
+                    elsif pipeline_stage_counter = unsigned'("010") and sha3_mode(1)='1' then
+                        current_q <= next_q;
+                        pipeline_stage_counter <= unsigned'("000");
+                    else
+                        pipeline_stage_counter <= pipeline_stage_counter + 1;
+                    end if;
                 end if;
             end if;
         end if;

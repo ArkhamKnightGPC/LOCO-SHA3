@@ -12,6 +12,7 @@ entity PISO is
     port(
         clk : in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         sha3_mode: in std_logic_vector(2 downto 0); -- determines where to truncate, that is how many times we want shift to occur!
         new_load: in std_logic;
@@ -46,10 +47,12 @@ begin
     if rst_n='0' then
         shift_counter <= 0;
     elsif rising_edge(clk) then
-        if clear='1' or new_load='1' then
-            shift_counter <= 0;
-        elsif shift='1' and done_internal='0' then
-            shift_counter <= shift_counter + 1;
+        if clock_en = '1' then
+            if clear='1' or new_load='1' then
+                shift_counter <= 0;
+            elsif shift='1' and done_internal='0' then
+                shift_counter <= shift_counter + 1;
+            end if;
         end if;
     end if;
 end process;
@@ -71,6 +74,7 @@ GEN_FFs: for i in 0 to num_FFs-1 generate
         port map(
             clk => clk,
             rst_n => rst_n,
+            clock_en => clock_en,
             clear => clear,
             en => shift or new_load,
             d => din(i),

@@ -1,6 +1,7 @@
 import ctypes
 import os
 import random
+import math
 
 import cocotb
 from cocotb.clock import Clock
@@ -29,7 +30,7 @@ def get_golden_reference(sha3_mode, din_words, inputWordLen, outputWordLen):
     return list(c_output)
 ############################################################
 
-NUM_TEST_CASES = 5
+NUM_TEST_CASES = 50
 CLOCK_PERIOD_NS = 20 # 50MHz clock
 
 @cocotb.test()
@@ -40,6 +41,7 @@ async def randomized_tests(dut):
 
     # init with '0' on all inputs
     dut.rst_n.value = 0
+    dut.clock_en.value = 0
     dut.clear.value = 0
     dut.sha3_mode.value = 0
     dut.output_length.value = 0
@@ -49,13 +51,13 @@ async def randomized_tests(dut):
     await Timer(5*CLOCK_PERIOD_NS, unit="ns")
     await RisingEdge(dut.clk)
     dut.rst_n.value = 1
+    dut.clock_en.value = 1
     await RisingEdge(dut.clk)
 
     for test_idx in range(NUM_TEST_CASES):
         sha3_mode = random.choice([0, 1])
-        # intervals cover best and worst cases in CROSS CSPRNGs in NIST security levels 1,3 and 5
         inputByteLen = random.choice(range(32, 64))
-        outputByteLen = random.choice(range(1000, 10000))
+        outputByteLen = random.choice(range(1024, 8192))
 
         dut.sha3_mode.value = sha3_mode
         dut.output_length.value = 8*outputByteLen ## 8-bit words
@@ -100,14 +102,32 @@ async def randomized_tests(dut):
         dut.din.value = 0x00
         dut.last_block.value = 0
 
+        WARMUP_CYCLES = 20000   # 0% chance of stalls before this cycle
+        MAX_STALL_PROB = 1/20000 # 1 stall every 20000 cycles
+        RAMP_RATE = 1e-5
+
         cocotb.log.info(f"TEST {test_idx} OUTPUT")
         output_words = []
+        cycle = 0
         while dut.done.value == 0: # len(output_words) < outputWordLen:
+            cycle += 1
+
             await RisingEdge(dut.clk)
             if dut.serial_out_valid.value == 1:
                 serial_out_int = int(dut.serial_out.value)
                 output_words.append(serial_out_int)
                 cocotb.log.info(f"0x{serial_out_int:02X}")
+
+            # to replicate NEORV32 SLINK performance, add clock disables when receiving buffer at the output gets full
+            # we use a simulated-annealing approach, disables are random and get more frequent as time progresses
+            if cycle > WARMUP_CYCLES:
+                stall_prob = MAX_STALL_PROB * (1 - math.exp(-RAMP_RATE*(cycle - WARMUP_CYCLES)))
+                if random.random() < stall_prob:
+                    dut.clock_en = 0
+                    for i in range(100):
+                        cycle += 1
+                        await RisingEdge(dut.clk)
+                    dut.clock_en = 1
 
         golden_words = get_golden_reference(dut.sha3_mode.value, din, inputByteLen, outputByteLen)
 

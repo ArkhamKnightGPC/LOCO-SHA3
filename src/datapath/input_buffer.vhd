@@ -13,6 +13,7 @@ entity input_buffer is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic; -- clear FFs in buffer to reset LOCO-SHA3 after completing each run
         sha3_mode: in std_logic_vector(2 downto 0); -- 000 SHA3-224, 001 SHA3-256, 010 SHA3-384, 011 SHA3-512, 100 SHAKE128, 101 SHAKE256
         din: in std_logic_vector(word_size-1 downto 0);
@@ -38,6 +39,7 @@ FFs: entity work.SIPO
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         sha3_mode => sha3_mode,
         clear_all => clear,
         clear_between_blocks => clear_SIPO,
@@ -53,40 +55,42 @@ begin
         valid_message_block_internal <= '0';
         message_block_length <= 0;
     elsif rising_edge(clk) then
-        if din_valid = '0' then
-            valid_message_block_internal <= '0';
-        else
-            if sha3_mode="000" and accumulated_input_length + word_size >= SHA3_224_bitrate then -- SIPO just got a complete message block for SHA3-224
-                valid_message_block_internal <= '1';
-                message_block_length <= accumulated_input_length + word_size;
-                accumulated_input_length <= 0;
-            elsif sha3_mode="001" and accumulated_input_length + word_size >= SHA3_256_bitrate then -- SIPO just got a complete message block for SHA3-256
-                valid_message_block_internal <= '1';
-                message_block_length <= accumulated_input_length + word_size;
-                accumulated_input_length <= 0;
-            elsif sha3_mode="010" and accumulated_input_length + word_size >= SHA3_384_bitrate then -- SIPO just got a complete message block for SHA3-384
-                valid_message_block_internal <= '1';
-                message_block_length <= accumulated_input_length + word_size;
-                accumulated_input_length <= 0;
-            elsif sha3_mode="011" and accumulated_input_length + word_size >= SHA3_512_bitrate then -- SIPO just got a complete message block for SHA3-512
-                valid_message_block_internal <= '1';
-                message_block_length <= accumulated_input_length + word_size;
-                accumulated_input_length <= 0;
-            elsif sha3_mode="100" and accumulated_input_length + word_size >= SHAKE128_bitrate then -- SIPO just got a complete message block for SHAKE128
-                valid_message_block_internal <= '1';
-                message_block_length <= accumulated_input_length + word_size;
-                accumulated_input_length <= 0;
-            elsif sha3_mode="101" and accumulated_input_length + word_size >= SHAKE256_bitrate then -- SIPO just got a complete message block for SHAKE256
-                valid_message_block_internal <= '1';
-                message_block_length <= accumulated_input_length + word_size;
-                accumulated_input_length <= 0;
-            elsif last_block='1' then -- message block not complete, but input is finished => pad and absorb anyway
-                valid_message_block_internal <= '1';
-                message_block_length <= accumulated_input_length + word_size;
-                accumulated_input_length <= 0;
-            else -- otherwise just keep incrementing!
+        if clock_en='1' then
+            if din_valid = '0' then
                 valid_message_block_internal <= '0';
-                accumulated_input_length <= accumulated_input_length + word_size;
+            else
+                if sha3_mode="000" and accumulated_input_length + word_size >= SHA3_224_bitrate then -- SIPO just got a complete message block for SHA3-224
+                    valid_message_block_internal <= '1';
+                    message_block_length <= accumulated_input_length + word_size;
+                    accumulated_input_length <= 0;
+                elsif sha3_mode="001" and accumulated_input_length + word_size >= SHA3_256_bitrate then -- SIPO just got a complete message block for SHA3-256
+                    valid_message_block_internal <= '1';
+                    message_block_length <= accumulated_input_length + word_size;
+                    accumulated_input_length <= 0;
+                elsif sha3_mode="010" and accumulated_input_length + word_size >= SHA3_384_bitrate then -- SIPO just got a complete message block for SHA3-384
+                    valid_message_block_internal <= '1';
+                    message_block_length <= accumulated_input_length + word_size;
+                    accumulated_input_length <= 0;
+                elsif sha3_mode="011" and accumulated_input_length + word_size >= SHA3_512_bitrate then -- SIPO just got a complete message block for SHA3-512
+                    valid_message_block_internal <= '1';
+                    message_block_length <= accumulated_input_length + word_size;
+                    accumulated_input_length <= 0;
+                elsif sha3_mode="100" and accumulated_input_length + word_size >= SHAKE128_bitrate then -- SIPO just got a complete message block for SHAKE128
+                    valid_message_block_internal <= '1';
+                    message_block_length <= accumulated_input_length + word_size;
+                    accumulated_input_length <= 0;
+                elsif sha3_mode="101" and accumulated_input_length + word_size >= SHAKE256_bitrate then -- SIPO just got a complete message block for SHAKE256
+                    valid_message_block_internal <= '1';
+                    message_block_length <= accumulated_input_length + word_size;
+                    accumulated_input_length <= 0;
+                elsif last_block='1' then -- message block not complete, but input is finished => pad and absorb anyway
+                    valid_message_block_internal <= '1';
+                    message_block_length <= accumulated_input_length + word_size;
+                    accumulated_input_length <= 0;
+                else -- otherwise just keep incrementing!
+                    valid_message_block_internal <= '0';
+                    accumulated_input_length <= accumulated_input_length + word_size;
+                end if;
             end if;
         end if;
     end if;
@@ -96,6 +100,7 @@ g0: entity work.rising_edge_detector
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         sig => valid_message_block_internal,
         edge => clear_SIPO -- used to clear between blocks
     );

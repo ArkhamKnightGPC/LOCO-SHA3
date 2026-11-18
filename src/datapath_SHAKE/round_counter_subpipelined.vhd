@@ -8,6 +8,7 @@ entity round_counter_subpipelined is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         en: in std_logic;
         round_number: out unsigned(4 downto 0); -- 24 rounds => count from 0 to 23
@@ -27,16 +28,18 @@ begin
             current_q <= "00000";
 
         elsif rising_edge(clk) then
-            if clear = '1' then
-                current_q <= "00000";
-                pipeline_stage_counter <= "000";
-            elsif en = '1' then
-                -- unsigned type qualification is required by std_logic_arith
-                if pipeline_stage_counter = unsigned'("100") then
-                    current_q <= next_q;
-                    pipeline_stage_counter <= unsigned'("000");
-                else
-                    pipeline_stage_counter <= pipeline_stage_counter + 1;
+            if clock_en = '1' then
+                if clear = '1' then
+                    current_q <= "00000";
+                    pipeline_stage_counter <= "000";
+                elsif en = '1' then
+                    -- unsigned type qualification is required by std_logic_arith
+                    if pipeline_stage_counter = unsigned'("100") then
+                        current_q <= next_q;
+                        pipeline_stage_counter <= unsigned'("000");
+                    else
+                        pipeline_stage_counter <= pipeline_stage_counter + 1;
+                    end if;
                 end if;
             end if;
         end if;

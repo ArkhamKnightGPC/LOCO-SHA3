@@ -8,6 +8,7 @@ entity reg is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         clear: in std_logic;
         en: in std_logic;
         d: in std_logic_vector(N-1 downto 0);
@@ -22,10 +23,12 @@ begin
         if rst_n='0' then
             q <= (others => '0'); --async reset
         elsif rising_edge(clk) then
-            if clear = '1' then
-                q <= (others => '0'); --sync clear
-            elsif en = '1' then
-                q <= d;
+            if clock_en = '1' then
+                if clear = '1' then
+                    q <= (others => '0'); --sync clear
+                elsif en = '1' then
+                    q <= d;
+                end if;
             end if;
         end if;
     end process;

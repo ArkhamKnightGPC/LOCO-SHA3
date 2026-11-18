@@ -10,6 +10,7 @@ entity KeccakF1600_round_subpipelined is
     port(
         clk: in std_logic;
         rst_n: in std_logic;
+        clock_en: in std_logic;
         round_number: in unsigned(4 downto 0);
         state_to_permute: in std_logic_vector(SHA3_state_width-1 downto 0);
         permuted_state: out std_logic_vector(SHA3_state_width-1 downto 0)
@@ -42,6 +43,7 @@ g2: entity work.keccak_round_subpipelined_SHAKE
     port map(
         clk => clk,
         rst_n => rst_n,
+        clock_en => clock_en,
         round_in => array_of_bits_keccak_state_in,
         round_constant_signal => round_constant,
         round_out => array_of_bits_keccak_state_out
