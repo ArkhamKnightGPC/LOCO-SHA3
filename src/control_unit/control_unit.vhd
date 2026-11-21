@@ -90,6 +90,7 @@ begin
     absorb_or_squeeze       <= '0';
     trigger_permutation     <= '0';
     trigger_flush           <= '0';
+    ready_to_receive_data   <= '0';
     state_done              <= '0';
 
     case state is
