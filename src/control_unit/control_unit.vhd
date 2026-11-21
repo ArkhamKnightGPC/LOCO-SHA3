@@ -37,6 +37,7 @@ entity control_unit is
         trigger_flush: out std_logic;
 
         -- outputs to wrapper
+        ready_to_receive_data: out std_logic;
         state_done: out std_logic
     );
 end entity;
@@ -69,7 +70,11 @@ begin
         state <= IDLE;
     elsif rising_edge(clk) then
         if clock_en = '1' then
-            state <= next_state;
+            if clear = '1' then
+                state <= IDLE;
+            else
+                state <= next_state;
+            end if;
         end if;
     end if;
 end process;
@@ -90,6 +95,7 @@ begin
     case state is
         when IDLE =>
             init_keccak_state <= '1';
+            ready_to_receive_data <= '1';
             if din_valid = '1' then
                 next_state <= ABSORBING_WAIT_FOR_MESSAGE_BLOCK;
             else
@@ -102,6 +108,7 @@ begin
                (keccak_input_valid = '0') then
                 keccak_stage_wants_data <= '1';
             end if;
+            ready_to_receive_data <= '1';
 
             if absorb_stage_over = '1' then
                 next_state <= SQUEEZING_SEND_STATE_TO_PERMUTE_TO_OUTPUT;
@@ -114,6 +121,7 @@ begin
         when ABSORBING_PROCESSING_MESSAGE_BLOCK =>
             keccak_stage_wants_data <= done_counter;
             trigger_permutation     <= '1';
+            ready_to_receive_data <= '1';
 
             if absorb_stage_over = '1' and done_counter = '1' then
                 next_state <= SQUEEZING_SEND_STATE_TO_PERMUTE_TO_OUTPUT;
@@ -126,6 +134,7 @@ begin
         when SQUEEZING_SEND_STATE_TO_PERMUTE_TO_OUTPUT =>
             absorb_or_squeeze <= '1';
             trigger_flush     <= '1';
+            ready_to_receive_data <= '0';
 
             if done_output_buffer = '1' then
                 next_state <= DONE;
@@ -136,6 +145,7 @@ begin
         when SQUEEZING_PERMUTE_STATE =>
             absorb_or_squeeze   <= '1';
             trigger_permutation <= '1';
+            ready_to_receive_data <= '0';
 
             if done_output_buffer = '1' then
                 next_state <= DONE;
@@ -148,7 +158,9 @@ begin
         when DONE =>
             state_done        <= '1';
             absorb_or_squeeze <= '1';
-            if clear = '1' then
+            ready_to_receive_data <= '0';
+
+            if clear = '1' then -- rst_n='0' or clear='1' will take FSM back to IDLE for new run
                 next_state <= IDLE;
             else
                 next_state <= DONE;

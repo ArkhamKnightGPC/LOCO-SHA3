@@ -33,6 +33,7 @@ def get_golden_reference(sha3_mode, din_words, inputWordLen, outputWordLen):
 NUM_TEST_CASES = 50
 CLOCK_PERIOD_NS = 20 # 50MHz clock
 
+#@cocotb.test(timeout_time=60000000000, timeout_unit="fs")
 @cocotb.test()
 async def randomized_tests(dut):
     random.seed(42) #seed values makes test runs reproductible!
@@ -61,9 +62,11 @@ async def randomized_tests(dut):
 
         dut.sha3_mode.value = sha3_mode
         dut.output_length.value = 8*outputByteLen ## 8-bit words
-        dut.clear.value = 1
+
+        dut.clear.value = 1 # clear='1' pulse sends state machine back to IDLE
         await RisingEdge(dut.clk)
         dut.clear.value = 0
+        await RisingEdge(dut.clk)
 
         cocotb.log.info(f"--- TEST {test_idx}: {'SHAKE128' if sha3_mode == 0 else 'SHAKE256'} ---")
 
@@ -73,6 +76,7 @@ async def randomized_tests(dut):
             cocotb.log.info(f"0x{din_word:02X}")
 
         for i in range(inputByteLen):
+            assert dut.ready_to_receive_data.value == 1, ("LOCO_SHAKE should be ready to receive message")
             dut.din_valid.value = 1
             dut.din.value = din[i]
             dut.last_block.value = 0
@@ -87,6 +91,7 @@ async def randomized_tests(dut):
         ######################################################
         # Final byte containing SHAKE domain separation (0x0F)
         # and the start of Keccak 10*1 padding (0x10) -> 0x1F
+        assert dut.ready_to_receive_data.value == 1, ("LOCO_SHAKE should be ready to receive domain separation")
         dut.din_valid.value = 1
         dut.din.value = 0x1F
         dut.last_block.value = 1  # This is the final input word
@@ -129,11 +134,14 @@ async def randomized_tests(dut):
                         await RisingEdge(dut.clk)
                     dut.clock_en = 1
 
+        assert dut.done.value == 1, ("LOCO_SHAKE should be done squeezing")
+
         golden_words = get_golden_reference(dut.sha3_mode.value, din, inputByteLen, outputByteLen)
 
         cocotb.log.info(f"TEST {test_idx} GOLDEN")
         for golden_word in golden_words:
             cocotb.log.info(f"0x{golden_word:02X}")
+
         assert golden_words == output_words, (
             f"Mismatch in Test {test_idx}!\n"
             f"Expected: {[hex(x) for x in golden_words]}\n"

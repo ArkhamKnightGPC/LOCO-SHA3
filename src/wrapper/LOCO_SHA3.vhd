@@ -17,6 +17,7 @@ entity LOCO_SHA3 is
         din: in std_logic_vector(7 downto 0);
         din_valid: in std_logic;
         last_block: in std_logic;
+        ready_to_receive_data: out std_logic; -- signal transmitter of input stream that LOCO-SHAKE is ready to receive
         serial_out: out std_logic_vector(7 downto 0);
         serial_out_valid: out std_logic;
         done: out std_logic
@@ -87,6 +88,8 @@ g1: entity work.control_unit
         absorb_or_squeeze => absorb_or_squeeze,
         trigger_permutation => trigger_permutation,
         trigger_flush => trigger_flush,
+
+        ready_to_receive_data => ready_to_receive_data,
         state_done => done
     );
 
