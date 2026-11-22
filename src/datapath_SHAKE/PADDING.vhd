@@ -9,7 +9,7 @@ entity PADDING is
     port(
         sha3_mode: in std_logic;
         valid_message_block: in std_logic;
-        message_block_length: in integer;
+        message_block_length: in integer range 0 to SHAKE128_bitrate;
         unpadded_message_block: in std_logic_vector(SHAKE128_bitrate-1 downto 0);
         padded_message_block: out std_logic_vector(SHAKE128_bitrate-1 downto 0)
     );
