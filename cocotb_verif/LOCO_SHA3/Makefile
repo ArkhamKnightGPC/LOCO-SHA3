@@ -28,7 +28,6 @@ VHDL_SOURCES += \
     $(SRC)/basic_circuits/reg.vhd \
     $(SRC)/basic_circuits/decoupling_buffer_reg.vhd \
     $(SRC)/basic_circuits/mux21.vhd \
-    $(SRC)/basic_circuits/mux31.vhd \
     $(SRC)/basic_circuits/nmux21.vhd \
     $(SRC)/basic_circuits/nxor.vhd \
     $(SRC)/basic_circuits/rising_edge_detector.vhd \
