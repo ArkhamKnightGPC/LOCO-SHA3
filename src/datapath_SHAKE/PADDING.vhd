@@ -21,7 +21,6 @@ type mux_selects is array (0 to SHAKE128_bitrate-1) of std_logic_vector(1 downto
 signal s: mux_selects;
 
 signal needs_padding: std_logic;
-signal safe_r_idx: integer;
 
 begin
 

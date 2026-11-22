@@ -27,7 +27,7 @@ end entity input_processing_stage;
 architecture rtl of input_processing_stage is
 
 signal valid_message_block_internal, last_block_flag_q, last_block_flag_d: std_logic;
-signal message_block_length: integer;
+signal message_block_length: integer range 0 to SHAKE128_bitrate;
 signal unpadded_message_block: std_logic_vector(SHAKE128_bitrate-1 downto 0);
 
 begin

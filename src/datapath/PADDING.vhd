@@ -9,7 +9,7 @@ entity PADDING is
     port(
         sha3_mode: in std_logic_vector(2 downto 0);
         valid_message_block: in std_logic;
-        message_block_length: in integer;
+        message_block_length: in integer range 0 to SHAKE128_bitrate;
         unpadded_message_block: in std_logic_vector(SHAKE128_bitrate-1 downto 0);
         padded_message_block: out std_logic_vector(SHAKE128_bitrate-1 downto 0)
     );
@@ -21,7 +21,6 @@ type mux_selects is array (0 to SHAKE128_bitrate-1) of std_logic_vector(1 downto
 signal s: mux_selects;
 
 signal needs_padding: std_logic;
-signal safe_r_idx: integer;
 
 begin
 

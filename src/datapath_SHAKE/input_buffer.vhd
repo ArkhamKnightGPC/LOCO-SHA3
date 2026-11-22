@@ -19,14 +19,14 @@ entity input_buffer is
         din_valid: in std_logic;
         last_block: in std_logic; -- signal end of input string => check for padding
         valid_message_block: out std_logic; -- 0 wait, 1 push to decoupling_buffer for ABSORB stage
-        message_block_length: out integer; -- useful for the PADDING module
+        message_block_length: out integer range 0 to SHAKE128_bitrate; -- useful for the PADDING module
         message_block: out std_logic_vector(SHAKE128_bitrate-1 downto 0) -- we use biggest bitrate to fit both SHAKE128 and SHAKE256
     );
 end entity input_buffer;
 
 architecture rtl of input_buffer is
 
-signal accumulated_input_length: integer := 0;
+signal accumulated_input_length: integer range 0 to SHAKE128_bitrate := 0;
 signal clear_SIPO, valid_message_block_internal: std_logic;
 
 begin
