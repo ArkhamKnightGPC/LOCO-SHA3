@@ -150,11 +150,11 @@ async def randomized_tests(dut):
             if cycle > WARMUP_CYCLES:
                 stall_prob = MAX_STALL_PROB * (1 - math.exp(-RAMP_RATE*(cycle - WARMUP_CYCLES)))
                 if random.random() < stall_prob:
-                    dut.clock_en = 0
+                    dut.clock_en.value = 0
                     for i in range(100):
                         cycle += 1
                         await RisingEdge(dut.clk)
-                    dut.clock_en = 1
+                    dut.clock_en.value = 1
 
         assert dut.done.value == 1, ("LOCO_SHA3 should be done squeezing")
 
