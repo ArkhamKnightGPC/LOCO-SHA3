@@ -33,6 +33,7 @@ entity datapath is
         done_counter: out std_logic;
         done_output_buffer: out std_logic;
         absorb_stage_over: out std_logic;
+        stall_control_unit_n: out std_logic;
 
         total_in_decoupling_buffer: out integer;
         total_in_keccak_stage: out integer;
@@ -59,6 +60,8 @@ signal permuted_state : std_logic_vector(SHA3_state_width-1 downto 0);
 
 signal total_out_keccak_stage_internal, total_in_decoupling_buffer12_internal,
     total_in_decoupling_buffer23_internal: integer := 0;
+
+signal tx_ready_decoupling_buffer, clock_en_stall_keccak_stage: std_logic;
 
 begin
 
@@ -101,11 +104,13 @@ buffer12: entity work.decoupling_buffer_input
     );
 keccak_input_valid <= buffer12_out_valid;
 
+clock_en_stall_keccak_stage <= clock_en and tx_ready_decoupling_buffer;
+stall_control_unit_n <= tx_ready_decoupling_buffer;
 stage2: entity work.keccak_permutation_stage
     port map(
         clk => clk,
         rst_n => rst_n,
-        clock_en => clock_en,
+        clock_en => clock_en_stall_keccak_stage,
         clear => clear,
         sha3_mode => sha3_mode,
         init_keccak_state => init_keccak_state,
@@ -161,7 +166,7 @@ buffer23_right_stage_wants_new_data <= (not flush_in_progress) and ( (not buffer
 buffer23: entity work.decoupling_buffer_output_SHAKE
     generic map(
         data_width => SHAKE128_bitrate,
-        num_waiting_FFs => 40
+        num_waiting_FFs => 10
     )
     port map(
         clk => clk,
@@ -175,6 +180,7 @@ buffer23: entity work.decoupling_buffer_output_SHAKE
         left_stage_new_data => permuted_state(SHAKE128_bitrate-1 downto 0),
         right_stage_wants_new_data => buffer23_right_stage_wants_new_data,
         total_in_decoupling_buffer => total_in_decoupling_buffer23_internal,
+        tx_ready => tx_ready_decoupling_buffer,
         all_data_consumed => open,
         right_stage_data_valid => buffer23_out_valid,
         right_stage_data => buffer23_out

@@ -42,11 +42,11 @@ VHDL_SOURCES += \
     $(SRC)/datapath_SHAKE/input_processing_stage.vhd \
     $(SRC)/keccak_core/simplified_keccak_round_constants_gen.vhd \
     $(SRC)/keccak_core/k_state_pipeline_reg.vhd \
-    $(SRC)/keccak_core/keccak_round_subpipelined_SHAKE.vhd \
+    $(SRC)/keccak_core/keccak_round_subpipelined.vhd \
     $(SRC)/datapath/state_to_array.vhd \
     $(SRC)/datapath/array_to_state.vhd \
-    $(SRC)/datapath_SHAKE/round_counter_subpipelined.vhd \
-    $(SRC)/datapath_SHAKE/KeccakF1600_round_subpipelined.vhd \
+    $(SRC)/datapath/round_counter_subpipelined.vhd \
+    $(SRC)/datapath/KeccakF1600_round_subpipelined.vhd \
     $(SRC)/datapath_SHAKE/VSX.vhd \
     $(SRC)/datapath_SHAKE/keccak_permutation_stage.vhd \
     $(SRC)/datapath_SHAKE/datapath.vhd \

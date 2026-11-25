@@ -5,22 +5,12 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.std_logic_arith.all;
 
--- 8-bit LOCO-SHA3 has low throughput for I/O stages
--- Keccak permutation stage must be faster than input processing stage (r/8 cycles per block) => reduces pressures on 1st decoupling buffer!
--- Keccak permutation stage (24*x) cannot be a lot faster than output processing stage (r/8 cycles per block for SHAKE128 and SHAKE256) => reduces pressure on 2nd decoupling buffer!
--- SHA3_224(000) r=1152 r/8=144 >= 24*5 = 120 => use 5-stage intra-round subpipeline
--- SHA3_256(001) r=1088 r/8=136 >= 24*5 = 120 => use 5-stage intra-round subpipeline
--- SHA3_384(010) r=832  r/8=104 >= 24*3 = 72  => use 3-stage intra-round subpipeline
--- SHA3_512(010) r=576  r/8=72  >= 24*3 = 72  => use 3-stage intra-round subpipeline
--- SHAKE128(100) r=1344 r/8=168 >= 24*5 = 120 => use 5-stage intra-round subpipeline
--- SHAKE256(101) r=1088 r/8=136 >= 24*5 = 120 => use 5-stage intra-round subpipeline
 entity keccak_round_subpipelined is
 
 port (
 	clk: in std_logic;
 	rst_n: in std_logic;
 	clock_en: in std_logic;
-	sha3_mode: in std_logic_vector(2 downto 0);
     round_in: in  k_state;
     round_constant_signal: in std_logic_vector(63 downto 0);
     round_out: out k_state);
@@ -43,16 +33,13 @@ architecture rtl of keccak_round_subpipelined is
 
 begin
 
--- for 5 stage intra-round subpipeline:
--- ROUND: theta -> rho -> pi -> chi -> iota (1 step mapping per clock cycle => 120 cycles per round)
--- step mapping inputs will come from pipeline registers!!
--- 2 nmux21 added to correct for 3 stages!
+-- theta -> rho -> pi -> chi -> iota
 theta_in <= round_in;
 round_out <= iota_out;
---rho_in <= theta_out;
---pi_in <= rho_out;
---chi_in <= pi_out;
---iota_in <= chi_out;
+--rho_in <= theta_out; -- introduce pipeline register here
+pi_in <= rho_out;
+chi_in <= pi_out;
+iota_in <= chi_out;
 
 
 ----------------------- THETA STEP MAPPING -----------------------
@@ -174,17 +161,6 @@ i4045: for i in 0 to 63 generate
 end generate;
 ---------------------------------------------------------------------
 
------------------------ PIPELINE REGISTER -----------------------
-rho_pi_reg: entity work.k_state_pipeline_reg
-port map(
-	clk => clk,
-	rst_n => rst_n,
-	clock_en => clock_en,
-	d => rho_out,
-	q => pi_in
-);
----------------------------------------------------------------------
-
 ----------------------- PI STEP MAPPING -----------------------
 i3001: for y in 0 to 4 generate
 	i3002: for x in 0 to 4 generate
@@ -195,17 +171,6 @@ i3001: for y in 0 to 4 generate
 	end generate;
 end generate;
 ---------------------------------------------------------------------
-
------------------------ PIPELINE REGISTER -----------------------
-pi_chi_reg: entity work.k_state_pipeline_reg
-port map(
-	clk => clk,
-	rst_n => rst_n,
-	clock_en => clock_en,
-	d => pi_out,
-	q => chi_in_almost_all
-);
-chi_in <= chi_in_almost_all when sha3_mode(1)='0' else pi_out;---------------------------------------------------------------------
 
 ----------------------- CHI STEP MAPPING -----------------------
 i0000: for y in 0 to 4 generate
@@ -228,18 +193,6 @@ i0012: for y in 0 to 4 generate
 
 	end generate;
 end generate;
----------------------------------------------------------------------
-
------------------------ PIPELINE REGISTER -----------------------
-chi_iota_reg: entity work.k_state_pipeline_reg
-port map(
-	clk => clk,
-	rst_n => rst_n,
-	clock_en => clock_en,
-	d => chi_out,
-	q => iota_in_almost_all
-);
-iota_in <= iota_in_almost_all when sha3_mode(1)='0' else chi_out;
 ---------------------------------------------------------------------
 
 ----------------------- IOTA STEP MAPPING -----------------------

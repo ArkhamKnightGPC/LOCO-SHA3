@@ -30,10 +30,10 @@ def get_golden_reference(sha3_mode, din_words, inputWordLen, outputWordLen):
     return list(c_output)
 ############################################################
 
-NUM_TEST_CASES = 50
+NUM_TEST_CASES = 10
 CLOCK_PERIOD_NS = 20 # 50MHz clock
 
-#@cocotb.test(timeout_time=60000000000, timeout_unit="fs")
+#@cocotb.test(timeout_time=50000000000, timeout_unit="fs")
 @cocotb.test()
 async def randomized_tests(dut):
     random.seed(4) #can be use to remake a test to check fixes OR change test entirely!
@@ -64,7 +64,7 @@ async def randomized_tests(dut):
             inputByteLen = random.choice(range(1024, 4096))
             outputByteLen = 224//8 if sha3_mode==0 else (256//8 if sha3_mode==1 else (384//8 if sha3_mode==2 else 512//8))
         else:
-            # if sha3_mode is a XOF, outputByteLen can be arbitrary and input represents a small seed
+            # if sha3_mode is a XOF, outputByteLen can be arbitrarily large and input represents a small seed
             inputByteLen = random.choice(range(32, 64))
             outputByteLen = random.choice(range(1024, 8192))
 

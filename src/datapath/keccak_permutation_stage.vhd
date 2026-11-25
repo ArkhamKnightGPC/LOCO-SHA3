@@ -94,7 +94,6 @@ round_counter: entity work.round_counter_subpipelined
         rst_n => rst_n,
         clock_en => clock_en,
         clear => clear or (not trigger_permutation),
-        sha3_mode => sha3_mode,
         en => trigger_permutation,
         round_number => round_number,
         done => done_counter
@@ -105,7 +104,6 @@ g4: entity work.KeccakF1600_round_subpipelined
         clk => clk,
         rst_n => rst_n,
         clock_en => clock_en,
-        sha3_mode => sha3_mode,
         round_number => round_number,
         state_to_permute => state_to_permute,
         permuted_state => permuted_state_internal

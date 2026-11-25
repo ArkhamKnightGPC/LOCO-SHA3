@@ -29,7 +29,7 @@ architecture rtl of LOCO_SHA3 is
 signal keccak_stage_wants_data, absorb_or_squeeze, init_keccak_state,
     keccak_input_valid, keccak_stage_busy, trigger_flush,
     done_output_buffer, trigger_permutation, done_counter,
-    all_data_consumed, absorb_stage_over: std_logic;
+    all_data_consumed, absorb_stage_over, stall_control_unit_n, control_unit_clock_en: std_logic;
 
 signal total_in_decoupling_buffer, total_in_keccak_stage, total_out_keccak_stage: integer;
 
@@ -55,6 +55,7 @@ g0: entity work.datapath
         keccak_stage_busy => keccak_stage_busy,
         done_counter => done_counter,
         done_output_buffer => done_output_buffer,
+        stall_control_unit_n => stall_control_unit_n,
 
         total_in_decoupling_buffer => total_in_decoupling_buffer,
         total_in_keccak_stage => total_in_keccak_stage,
@@ -65,11 +66,12 @@ g0: entity work.datapath
         serial_out_valid => serial_out_valid
     );
 
+control_unit_clock_en <= clock_en and stall_control_unit_n;
 g1: entity work.control_unit
     port map(
         clk => clk,
         rst_n => rst_n,
-        clock_en => clock_en,
+        clock_en => control_unit_clock_en,
         clear => clear,
         din_valid => din_valid,
         last_block => last_block,

@@ -23,9 +23,8 @@ entity decoupling_buffer_output is
         left_stage_wants_to_load: in std_logic; -- stage to the left of the decoupling buffer signals it has new data element ready
         left_stage_new_data: in std_logic_vector(data_width-1 downto 0);
         right_stage_wants_new_data: in std_logic; -- stage to the right of the decoupling buffer signals it wants to consume a data element
-
-        total_in_decoupling_buffer: out integer;
-
+        --total_in_decoupling_buffer: out integer;
+        tx_ready: out std_logic;
         all_data_consumed: out std_logic;
         right_stage_data_valid: out std_logic;
         right_stage_data: out std_logic_vector(data_width-1 downto 0)
@@ -41,17 +40,23 @@ type FF_data_signals is array(num_FFs-1 downto 0) of std_logic_vector(data_width
 signal FF_d, FF_q: FF_data_signals;
 
 signal FF_en, should_be_shifted: std_logic_vector(num_FFs-1 downto 0);
-signal valid_d, valid_q: std_logic_vector(num_FFs-1 downto 0);
+signal valid_d, valid_q, valid_q_AND: std_logic_vector(num_FFs-1 downto 0);
 
 signal total_in, total_out  : integer := 0;
 signal left_stage_should_load, right_stage_data_valid_reg: std_logic;
 signal left_stage_bits_counter: integer := 0;
 
+signal tx_ready_internal: std_logic;
+
 begin
 
---overwrite leftmose register everytime left stage wants to load
+--when Keccak permutation stage wants to load => check if it needs to AND if buffer can take it => if not, then stall Keccak permutatation stage!!
 FF_d(0) <= left_stage_new_data;
-valid_d(0) <= left_stage_wants_to_load and left_stage_should_load;
+valid_d(0) <= left_stage_wants_to_load and left_stage_should_load and tx_ready_internal;
+
+valid_q_AND(0) <= valid_q(0);
+tx_ready_internal <= not valid_q_AND(num_FFs-1); -- if all FFs have valid data => buffer must reject incoming writes!
+tx_ready <= tx_ready_internal;
 
 l0: for i in 0 to num_FFs-1 generate
     FF_i: entity work.decoupling_buffer_reg
@@ -70,6 +75,7 @@ l0: for i in 0 to num_FFs-1 generate
     chain_FFs: if i > 0 generate
         FF_d(i) <= FF_q(i-1);
         valid_d(i) <= valid_q(i-1);
+        valid_q_AND(i) <= valid_q_AND(i-1) and valid_q(i);
     end generate;
 end generate;
 
